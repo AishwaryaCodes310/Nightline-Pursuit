@@ -4,6 +4,7 @@ var cruise_speed := 23.0
 var target: Node3D
 var lane_x := 0.0
 var body_color := Color(0.1, 0.16, 0.24)
+var travel_direction := -1.0
 
 func _ready() -> void:
     lane_x = position.x
@@ -19,11 +20,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
     # Same direction as the player: both travel toward decreasing Z.
-    position.z -= cruise_speed * delta
-    if target and position.z > target.global_position.z + 12.0:
+    position.z += travel_direction * cruise_speed * delta
+    if target and travel_direction < 0.0 and position.z > target.global_position.z + 12.0:
         position.z = target.global_position.z - randf_range(115.0, 280.0)
-        position.x = [-5.7, -2.85, 2.85, 5.7].pick_random()
-        lane_x = position.x
+    elif target and travel_direction > 0.0 and position.z < target.global_position.z - 12.0:
+        position.z = target.global_position.z + randf_range(115.0, 280.0)
 
 func _build_car() -> void:
     body_color = [Color(0.07,0.14,0.22), Color(0.34,0.35,0.37), Color(0.25,0.055,0.035), Color(0.06,0.2,0.14), Color(0.18,0.17,0.15)].pick_random()
