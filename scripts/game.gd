@@ -164,17 +164,26 @@ func _spawn_bike() -> void:
     add_child(bike)
 
 func _spawn_traffic() -> void:
-    for i in range(12):
+    var same_direction_lanes := [-16.0, -12.5, -9.0, -5.5, -2.0]
+    var opposing_lanes := [2.0, 5.5, 9.0, 12.5, 16.0]
+    for i in range(15):
         var car := CharacterBody3D.new()
         car.set_script(TrafficScript)
-        car.position = Vector3([-5.7, -2.85, 2.85, 5.7][i % 4], 0.0, -45.0 - i * 38.0)
+        car.travel_direction = -1.0
+        car.position = Vector3(same_direction_lanes[i % 5], 0.0, -55.0 - i * 48.0)
+        traffic_root.add_child(car)
+    for i in range(10):
+        var car := CharacterBody3D.new()
+        car.set_script(TrafficScript)
+        car.travel_direction = 1.0
+        car.position = Vector3(opposing_lanes[i % 5], 0.0, -160.0 - i * 62.0)
         traffic_root.add_child(car)
 
 func _spawn_police() -> void:
     var car := CharacterBody3D.new()
     car.name = "PolicePursuitUnit"
     car.set_script(PoliceScript)
-    car.position = Vector3(0, 0.0, 34)
+    car.position = Vector3(-9.0, 0.0, 34)
     police_root.add_child(car)
 
 func _build_ui() -> void:
