@@ -20,6 +20,24 @@ jobs:
             if (!(Test-Path $file)) { throw "Missing required project file: $file" }
           }
 
+      - name: Download free vehicle models
+        shell: pwsh
+        run: |
+          $assets = @{
+            "motorcycle.glb" = "https://huggingface.co/datasets/JustYourAvgAishwarya/nightline-pursuit-vehicle-assets/resolve/main/motorcycle.glb?download=true"
+            "toyota_tacoma_double_cab_limited_2001.glb" = "https://huggingface.co/datasets/JustYourAvgAishwarya/nightline-pursuit-vehicle-assets/resolve/main/toyota_tacoma_double_cab_limited_2001.glb?download=true"
+            "ford_explorer_ii_1994.glb" = "https://huggingface.co/datasets/JustYourAvgAishwarya/nightline-pursuit-vehicle-assets/resolve/main/ford_explorer_ii_1994.glb?download=true"
+            "pontiac__sunfire_mk1f_sedan_2003.glb" = "https://huggingface.co/datasets/JustYourAvgAishwarya/nightline-pursuit-vehicle-assets/resolve/main/pontiac__sunfire_mk1f_sedan_2003.glb?download=true"
+          }
+          New-Item -ItemType Directory -Force "assets/vehicles" | Out-Null
+          foreach ($name in $assets.Keys) {
+            $dest = "assets/vehicles/$name"
+            Write-Host "Downloading $name ..."
+            Invoke-WebRequest -Uri $assets[$name] -OutFile $dest
+            if ((Get-Item $dest).Length -lt 100000) { throw "Downloaded model looks incomplete: $name" }
+          }
+          Get-ChildItem "assets/vehicles" | Select-Object Name, Length
+
       - name: Download Godot 4.3
         shell: pwsh
         run: |
@@ -37,6 +55,12 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP\templates.tpz" "$env:RUNNER_TEMP\templates"
           Copy-Item "$env:RUNNER_TEMP\templates\templates\*" "$env:APPDATA\Godot\export_templates\4.3.stable\" -Recurse -Force
 
+      - name: Import project assets
+        shell: pwsh
+        run: |
+          & "$env:GODOT_EXE" --headless --editor --path "$PWD" --import
+          if ($LASTEXITCODE -ne 0) { throw "Godot asset import failed." }
+
       - name: Export Windows executable
         shell: pwsh
         run: |
@@ -52,8 +76,8 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          Copy-Item "README.md" "dist\README.txt"
-          Compress-Archive -Path "dist\*" -DestinationPath "NightlinePursuit-Windows.zip" -Force
+          Copy-Item "README.md" "dist/README.txt"
+          Compress-Archive -Path "dist/*" -DestinationPath "NightlinePursuit-Windows.zip" -Force
           Get-Item "NightlinePursuit-Windows.zip" | Format-List FullName, Length
 
       - name: Upload artifact
