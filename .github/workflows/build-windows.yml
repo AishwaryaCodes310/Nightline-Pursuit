@@ -1,0 +1,46 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Download Godot 4.3
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_win64.exe.zip" -OutFile "$env:RUNNER_TEMP\godot.zip"
+          Expand-Archive "$env:RUNNER_TEMP\godot.zip" "$env:RUNNER_TEMP\godot"
+          $godot = Get-ChildItem "$env:RUNNER_TEMP\godot" -Filter "Godot_v4.3-stable_win64.exe" -Recurse | Select-Object -First 1
+          "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Download export templates
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -OutFile "$env:RUNNER_TEMP\templates.tpz"
+          New-Item -ItemType Directory -Force "$env:APPDATA\Godot\export_templates\4.3.stable" | Out-Null
+          Expand-Archive "$env:RUNNER_TEMP\templates.tpz" "$env:RUNNER_TEMP\templates"
+          Copy-Item "$env:RUNNER_TEMP\templates\templates\*" "$env:APPDATA\Godot\export_templates\4.3.stable\" -Recurse -Force
+      - name: Import project
+        shell: pwsh
+        run: '& "$env:GODOT_EXE" --headless --editor --path "$PWD" --quit'
+      - name: Export Windows executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "dist" | Out-Null
+          & "$env:GODOT_EXE" --headless --path "$PWD" --export-release "Windows Desktop" "$PWD\dist\NightlinePursuit.exe"
+      - name: Package
+        shell: pwsh
+        run: |
+          Copy-Item "README.md" "dist\README.txt"
+          Compress-Archive -Path "dist\*" -DestinationPath "NightlinePursuit-Windows.zip" -Force
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightlinePursuit-Windows
+          path: NightlinePursuit-Windows.zip
+          if-no-files-found: error
