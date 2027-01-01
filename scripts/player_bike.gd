@@ -14,6 +14,7 @@ const ACCELERATION := 24.0
 const BRAKE_FORCE := 42.0
 const DRAG := 1.4
 const MAX_LATERAL_SPEED := 10.0
+const BIKE_MODEL := "res://assets/vehicles/motorcycle.glb"
 
 func _ready() -> void:
     var collision := CollisionShape3D.new()
@@ -36,8 +37,6 @@ func _physics_process(delta: float) -> void:
     speed -= (DRAG + speed * 0.018) * delta
     speed = clampf(speed, 0.0, MAX_SPEED)
 
-    # Steering is a velocity, not a constant sideways push. At rest the bike
-    # cannot slide between lanes; lateral response builds with road speed.
     var steering_authority := clampf(speed / 12.0, 0.0, 1.0)
     var target_lateral := steer_input * MAX_LATERAL_SPEED * steering_authority
     lateral_speed = move_toward(lateral_speed, target_lateral, delta * (13.0 if steer_input != 0.0 else 18.0))
@@ -52,8 +51,6 @@ func _physics_process(delta: float) -> void:
         velocity.y -= 22.0 * delta
     move_and_slide()
 
-    # A collision must remove forward momentum instead of letting the bike
-    # continue at its pre-impact speed on the next physics frame.
     impact_cooldown = maxf(impact_cooldown - delta, 0.0)
     if get_slide_collision_count() > 0 and impact_cooldown <= 0.0:
         var hit := get_slide_collision(0)
@@ -63,7 +60,6 @@ func _physics_process(delta: float) -> void:
             velocity = Vector3.ZERO
             impact_cooldown = 0.65
 
-    # Keep the player within the paved surface, with a soft recovery at edges.
     if position.x < -17.7:
         position.x = -17.7
         lateral_speed = maxf(lateral_speed, 0.0)
@@ -82,38 +78,17 @@ func _physics_process(delta: float) -> void:
 
 func _build_bike() -> void:
     bike_visual = Node3D.new()
+    bike_visual.name = "BikeVisual"
     add_child(bike_visual)
+    var loaded := VehicleModelLoader.add_fitted(bike_visual, BIKE_MODEL, Vector3(1.15, 1.65, 2.45), Vector3(0, 0.05, 0), true)
+    if not loaded:
+        _build_fallback_bike()
+
+func _build_fallback_bike() -> void:
     _part(bike_visual, Vector3(0, 0.75, 0.0), Vector3(0.52, 0.34, 1.55), Color(0.72, 0.025, 0.018), 0.55)
     _part(bike_visual, Vector3(0, 0.99, -0.28), Vector3(0.46, 0.23, 0.72), Color(0.055, 0.07, 0.09), 0.65)
-    _part(bike_visual, Vector3(0, 0.62, 0.23), Vector3(0.2, 0.48, 0.25), Color(0.13, 0.14, 0.16))
-    _part(bike_visual, Vector3(0, 0.91, 0.62), Vector3(0.56, 0.19, 0.46), Color(0.12, 0.13, 0.15))
-    _part(bike_visual, Vector3(0, 1.12, -0.78), Vector3(0.48, 0.08, 0.18), Color(0.07, 0.08, 0.1), 0.8)
-    _part(bike_visual, Vector3(0, 0.56, -0.55), Vector3(0.12, 0.55, 0.12), Color(0.5, 0.52, 0.55), 0.8)
-    _part(bike_visual, Vector3(0, 0.56, 0.68), Vector3(0.12, 0.55, 0.12), Color(0.5, 0.52, 0.55), 0.8)
     _wheel(bike_visual, Vector3(0, 0.42, -0.68))
     _wheel(bike_visual, Vector3(0, 0.42, 0.72))
-    _part(bike_visual, Vector3(0, 1.13, -0.88), Vector3(0.42, 0.045, 0.12), Color(0.8, 0.9, 1.0), 0.3)
-    _part(bike_visual, Vector3(0, 0.98, 0.86), Vector3(0.32, 0.06, 0.06), Color(1.0, 0.025, 0.015))
-    # Forward-facing low-beam headlight: a spot projects light onto the road.
-    var lamp := SpotLight3D.new()
-    lamp.position = Vector3(0, 1.02, -1.02)
-    lamp.rotation = Vector3.ZERO
-    lamp.light_color = Color(0.78, 0.88, 1.0)
-    lamp.light_energy = 14.0
-    lamp.spot_range = 82.0
-    lamp.spot_angle = 62.0
-    lamp.spot_angle_attenuation = 1.25
-    lamp.shadow_enabled = false
-    bike_visual.add_child(lamp)
-
-    # Softer near-field fill keeps the bike's immediate lane readable.
-    var fill := OmniLight3D.new()
-    fill.position = Vector3(0, 0.85, -0.75)
-    fill.light_color = Color(0.65, 0.76, 1.0)
-    fill.light_energy = 4.0
-    fill.omni_range = 19.0
-    fill.shadow_enabled = false
-    bike_visual.add_child(fill)
 
 func _build_cameras() -> void:
     cockpit_camera = Camera3D.new()
