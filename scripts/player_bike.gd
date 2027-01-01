@@ -58,9 +58,9 @@ func _physics_process(delta: float) -> void:
     if get_slide_collision_count() > 0 and impact_cooldown <= 0.0:
         var hit := get_slide_collision(0)
         if hit.get_collider() is CharacterBody3D:
-            speed = maxf(speed * 0.28 - 5.0, 0.0)
-            lateral_speed *= 0.2
-            velocity.z = -speed
+            speed = 0.0
+            lateral_speed = 0.0
+            velocity = Vector3.ZERO
             impact_cooldown = 0.65
 
     # Keep the player within the paved surface, with a soft recovery at edges.
