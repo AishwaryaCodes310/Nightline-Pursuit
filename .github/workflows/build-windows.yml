@@ -11,13 +11,24 @@ jobs:
     steps:
       - name: Check out project
         uses: actions/checkout@v4
+
+      - name: Verify project files
+        shell: pwsh
+        run: |
+          $required = @("project.godot", "Main.tscn", "export_presets.cfg", "scripts/game.gd", "scripts/player_bike.gd", "scripts/traffic_car.gd", "scripts/police_car.gd")
+          foreach ($file in $required) {
+            if (!(Test-Path $file)) { throw "Missing required project file: $file" }
+          }
+
       - name: Download Godot 4.3
         shell: pwsh
         run: |
           Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_win64.exe.zip" -OutFile "$env:RUNNER_TEMP\godot.zip"
           Expand-Archive "$env:RUNNER_TEMP\godot.zip" "$env:RUNNER_TEMP\godot"
           $godot = Get-ChildItem "$env:RUNNER_TEMP\godot" -Filter "Godot_v4.3-stable_win64.exe" -Recurse | Select-Object -First 1
+          if (!$godot) { throw "Godot executable was not found after extraction." }
           "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
       - name: Download export templates
         shell: pwsh
         run: |
@@ -25,19 +36,32 @@ jobs:
           New-Item -ItemType Directory -Force "$env:APPDATA\Godot\export_templates\4.3.stable" | Out-Null
           Expand-Archive "$env:RUNNER_TEMP\templates.tpz" "$env:RUNNER_TEMP\templates"
           Copy-Item "$env:RUNNER_TEMP\templates\templates\*" "$env:APPDATA\Godot\export_templates\4.3.stable\" -Recurse -Force
+
       - name: Import project
         shell: pwsh
-        run: '& "$env:GODOT_EXE" --headless --editor --path "$PWD" --quit'
+        run: |
+          & "$env:GODOT_EXE" --headless --editor --path "$PWD" --quit
+          if ($LASTEXITCODE -ne 0) { throw "Godot project import failed with exit code $LASTEXITCODE" }
+
       - name: Export Windows executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force "dist" | Out-Null
-          & "$env:GODOT_EXE" --headless --path "$PWD" --export-release "Windows Desktop" "$PWD\dist\NightlinePursuit.exe"
+          & "$env:GODOT_EXE" --headless --verbose --path "$PWD" --export-release "Windows Desktop" "$PWD\dist\NightlinePursuit.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Godot export failed with exit code $LASTEXITCODE" }
+          if (!(Test-Path "dist\NightlinePursuit.exe")) {
+            Get-ChildItem -Recurse "dist" | Format-Table FullName, Length
+            throw "Godot reported success but NightlinePursuit.exe was not created."
+          }
+          Get-Item "dist\NightlinePursuit.exe" | Format-List FullName, Length
+
       - name: Package
         shell: pwsh
         run: |
           Copy-Item "README.md" "dist\README.txt"
           Compress-Archive -Path "dist\*" -DestinationPath "NightlinePursuit-Windows.zip" -Force
+          Get-Item "NightlinePursuit-Windows.zip" | Format-List FullName, Length
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
