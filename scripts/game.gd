@@ -73,14 +73,29 @@ func _build_world() -> void:
     police_root = Node3D.new()
     police_root.name = "Police"
     add_child(police_root)
-    _box(road_root, Vector3(0, -0.22, -130), Vector3(17, 0.4, 320), Color(0.055, 0.065, 0.078))
-    _box(road_root, Vector3(-8.55, -0.12, -130), Vector3(0.28, 0.24, 320), Color(0.85, 0.78, 0.52))
-    _box(road_root, Vector3(8.55, -0.12, -130), Vector3(0.28, 0.24, 320), Color(0.85, 0.78, 0.52))
+
+    # Road surface and matching physics collider. The original road was only a mesh,
+    # so CharacterBody3D had nothing to stand on and fell through it.
+    var road_center := Vector3(0, -0.22, -4980)
+    var road_size := Vector3(17, 0.4, 10000)
+    _box(road_root, road_center, road_size, Color(0.055, 0.065, 0.078))
+    var road_body := StaticBody3D.new()
+    road_body.name = "RoadCollision"
+    road_body.position = road_center
+    var road_shape := CollisionShape3D.new()
+    var road_box := BoxShape3D.new()
+    road_box.size = road_size
+    road_shape.shape = road_box
+    road_body.add_child(road_shape)
+    road_root.add_child(road_body)
+
+    _box(road_root, Vector3(-8.55, -0.12, -4980), Vector3(0.28, 0.24, 10000), Color(0.85, 0.78, 0.52))
+    _box(road_root, Vector3(8.55, -0.12, -4980), Vector3(0.28, 0.24, 10000), Color(0.85, 0.78, 0.52))
     for lane_x in [-2.85, 2.85]:
         for z in range(-285, 35, 12):
             _box(road_root, Vector3(lane_x, -0.005, z), Vector3(0.12, 0.025, 5.4), Color(0.72, 0.74, 0.77))
-    _box(road_root, Vector3(-13.5, -0.35, -130), Vector3(10, 0.25, 330), Color(0.012, 0.025, 0.022))
-    _box(road_root, Vector3(13.5, -0.35, -130), Vector3(10, 0.25, 330), Color(0.012, 0.025, 0.022))
+    _box(road_root, Vector3(-13.5, -0.35, -4980), Vector3(10, 0.25, 10000), Color(0.012, 0.025, 0.022))
+    _box(road_root, Vector3(13.5, -0.35, -4980), Vector3(10, 0.25, 10000), Color(0.012, 0.025, 0.022))
     for z in range(-300, 25, 24):
         _lamp(float(z), -10.2)
         _lamp(float(z - 12), 10.2)
@@ -137,7 +152,7 @@ func _spawn_bike() -> void:
     bike = CharacterBody3D.new()
     bike.name = "PlayerBike"
     bike.set_script(BikeScript)
-    bike.position = Vector3(0, 0.65, 4)
+    bike.position = Vector3(0, 0.0, 4)
     add_child(bike)
 
 func _spawn_traffic() -> void:
