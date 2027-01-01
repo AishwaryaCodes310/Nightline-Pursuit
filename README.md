@@ -1,14 +1,15 @@
-# NIGHTLINE PURSUIT — playable foundation
+# NIGHTLINE PURSUIT — playable Windows prototype
 
-A free Godot 4 project foundation for a first-person night motorcycle highway game with traffic and a simple police pursuit prototype.
+A free Godot 4.3 night-highway motorcycle game prototype. The Windows build is produced automatically by GitHub Actions.
 
-## What's included
-- Godot 4 project using the Compatibility renderer (aimed at integrated graphics)
-- Procedural night highway, lane markings, roadside trees and warm streetlights
-- Basic motorcycle movement and first-person / chase camera toggle
-- Traffic cars that move along the highway
-- Police pursuit vehicle with alternating red/blue beacons
-- Minimal speed, gear, distance and pursuit HUD
+## Included
+- Procedural divided night highway, lane markings, roadside forest and street lighting
+- Imported 3D motorcycle model for the player
+- Imported 3D car models used by highway traffic
+- First-person and chase camera toggle
+- Keyboard motorcycle controls and basic police pursuit prototype
+- Speed, gear, distance and pursuit HUD
+- Godot Compatibility renderer for broader hardware support
 
 ## Controls
 - W / Up Arrow: accelerate
@@ -16,9 +17,11 @@ A free Godot 4 project foundation for a first-person night motorcycle highway ga
 - A / Left Arrow: steer left
 - D / Right Arrow: steer right
 - C: switch camera
-- Esc: release mouse capture (no mouse capture is required in this prototype)
 
-## Honest status
-This is an early playable foundation, not a finished realistic game. It uses procedural placeholder geometry rather than premium motorcycle/car models, and its handling and police behaviour are prototype-level. The next development pass should replace the placeholder bike/traffic meshes, add road segments and curves, improve collision and suspension, and make police behaviour more varied.
+## Build and download
+Open the repository Actions tab, select the latest successful Build Windows EXE run, and download the NightlinePursuit-Windows artifact. Extract the ZIP and launch NightlinePursuit.exe.
 
-No paid assets or plugins are required.
+Vehicle GLB files are downloaded from the public Hugging Face dataset during the build, then imported into the Godot project before export. This keeps large binary assets out of the GitHub source repository.
+
+## Current status and limitations
+This is still an early playable prototype, not a finished simulator. Vehicle models are fitted automatically to prototype dimensions; their orientation, materials and collision alignment should be visually checked in-game. Motorcycle physics, traffic behaviour, road geometry and police AI remain prototype-level. It has not yet been play-tested on a range of PCs.
