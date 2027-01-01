@@ -90,13 +90,64 @@ func _build_world() -> void:
     for z in range(-9990, 25, 12):
         for lane_x in [-14.25, -10.75, -7.25, -3.75, 3.75, 7.25, 10.75, 14.25]:
             _box(road_root, Vector3(lane_x, -0.005, float(z)), Vector3(0.13, 0.025, 5.4), Color(0.82, 0.85, 0.92))
-    for z in range(-9990, 25, 24):
+    # Continuous solid outer shoulder lines, beyond the outside lanes.
+    _box(road_root, Vector3(-18.75, 0.025, -4980), Vector3(0.16, 0.045, 10000), Color(0.96, 0.91, 0.76))
+    _box(road_root, Vector3(18.75, 0.025, -4980), Vector3(0.16, 0.045, 10000), Color(0.96, 0.91, 0.76))
+
+    # Half the previous lamp density: outer lamps every 96 m; median double-ended lamps every 48 m.
+    for z in range(-9990, 25, 96):
         _lamp(float(z), -20.0)
-        _lamp(float(z - 12), 20.0)
+        _lamp(float(z - 48), 20.0)
+    for z in range(-9990, 25, 48):
+        _median_lamp(float(z))
+    for z in range(-9990, 25, 24):
         _tree(float(z - 8), -25.0)
         _tree(float(z - 2), 25.0)
         _tree(float(z - 19), -29.0)
         _tree(float(z - 15), 29.0)
+
+func _median_lamp(z: float) -> void:
+    var pole := MeshInstance3D.new()
+    var pm := CylinderMesh.new()
+    pm.top_radius = 0.10
+    pm.bottom_radius = 0.16
+    pm.height = 7.8
+    pole.mesh = pm
+    pole.position = Vector3(0.0, 3.7, z)
+    pole.material_override = _mat(Color(0.24, 0.27, 0.32), 0.55)
+    road_root.add_child(pole)
+
+    var arm := MeshInstance3D.new()
+    var am := BoxMesh.new()
+    am.size = Vector3(10.8, 0.16, 0.16)
+    arm.mesh = am
+    arm.position = Vector3(0.0, 7.45, z)
+    arm.material_override = pole.material_override
+    road_root.add_child(arm)
+
+    for side in [-1.0, 1.0]:
+        var fixture := MeshInstance3D.new()
+        var fm := BoxMesh.new()
+        fm.size = Vector3(1.45, 0.18, 0.58)
+        fixture.mesh = fm
+        fixture.position = Vector3(side * 4.8, 7.30, z)
+        var glow := StandardMaterial3D.new()
+        glow.albedo_color = Color(1.0, 0.83, 0.62)
+        glow.emission_enabled = true
+        glow.emission = Color(1.0, 0.68, 0.38)
+        glow.emission_energy_multiplier = 2.8
+        fixture.material_override = glow
+        road_root.add_child(fixture)
+
+        var downlight := SpotLight3D.new()
+        downlight.position = Vector3(side * 4.8, 7.08, z)
+        downlight.rotation_degrees.x = -90.0
+        downlight.light_color = Color(1.0, 0.78, 0.56)
+        downlight.light_energy = 10.0
+        downlight.spot_range = 34.0
+        downlight.spot_angle = 78.0
+        downlight.shadow_enabled = false
+        road_root.add_child(downlight)
 
 func _lamp(z: float, x: float) -> void:
     var inward := 1.0 if x < 0.0 else -1.0
