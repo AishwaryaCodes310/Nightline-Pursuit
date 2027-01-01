@@ -7,6 +7,7 @@ var camera_mode := 1
 var bike_visual: Node3D
 var cockpit_camera: Camera3D
 var chase_camera: Camera3D
+var impact_cooldown := 0.0
 
 const MAX_SPEED := 78.0
 const ACCELERATION := 24.0
@@ -51,6 +52,17 @@ func _physics_process(delta: float) -> void:
         velocity.y -= 22.0 * delta
     move_and_slide()
 
+    # A collision must remove forward momentum instead of letting the bike
+    # continue at its pre-impact speed on the next physics frame.
+    impact_cooldown = maxf(impact_cooldown - delta, 0.0)
+    if get_slide_collision_count() > 0 and impact_cooldown <= 0.0:
+        var hit := get_slide_collision(0)
+        if hit.get_collider() is CharacterBody3D:
+            speed = maxf(speed * 0.28 - 5.0, 0.0)
+            lateral_speed *= 0.2
+            velocity.z = -speed
+            impact_cooldown = 0.65
+
     # Keep the player within the paved surface, with a soft recovery at edges.
     if position.x < -7.3:
         position.x = -7.3
@@ -82,12 +94,26 @@ func _build_bike() -> void:
     _wheel(bike_visual, Vector3(0, 0.42, 0.72))
     _part(bike_visual, Vector3(0, 1.13, -0.88), Vector3(0.42, 0.045, 0.12), Color(0.8, 0.9, 1.0), 0.3)
     _part(bike_visual, Vector3(0, 0.98, 0.86), Vector3(0.32, 0.06, 0.06), Color(1.0, 0.025, 0.015))
-    var lamp := OmniLight3D.new()
-    lamp.position = Vector3(0, 1.0, -1.0)
-    lamp.light_color = Color(0.72, 0.84, 1.0)
-    lamp.light_energy = 1.7
-    lamp.omni_range = 32.0
+    # Forward-facing low-beam headlight: a spot projects light onto the road.
+    var lamp := SpotLight3D.new()
+    lamp.position = Vector3(0, 1.02, -1.02)
+    lamp.rotation = Vector3.ZERO
+    lamp.light_color = Color(0.78, 0.88, 1.0)
+    lamp.light_energy = 7.5
+    lamp.spot_range = 58.0
+    lamp.spot_angle = 48.0
+    lamp.spot_angle_attenuation = 1.25
+    lamp.shadow_enabled = false
     bike_visual.add_child(lamp)
+
+    # Softer near-field fill keeps the bike's immediate lane readable.
+    var fill := OmniLight3D.new()
+    fill.position = Vector3(0, 0.85, -0.75)
+    fill.light_color = Color(0.65, 0.76, 1.0)
+    fill.light_energy = 2.2
+    fill.omni_range = 13.0
+    fill.shadow_enabled = false
+    bike_visual.add_child(fill)
 
 func _build_cameras() -> void:
     cockpit_camera = Camera3D.new()
