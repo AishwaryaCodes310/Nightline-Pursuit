@@ -1,33 +1,75 @@
 extends CharacterBody3D
 
 var cruise_speed := 23.0
+var target: Node3D
 var lane_x := 0.0
+var body_color := Color(0.1, 0.16, 0.24)
 
 func _ready() -> void:
     lane_x = position.x
-    cruise_speed = randf_range(17.0, 30.0)
-    var body := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = Vector3(2.0, 1.05, 4.2)
-    body.mesh = mesh
-    body.position.y = 0.25
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = [Color(0.08,0.16,0.24), Color(0.34,0.35,0.37), Color(0.25,0.08,0.055), Color(0.08,0.22,0.16)].pick_random()
-    mat.metallic = 0.55
-    mat.roughness = 0.38
-    body.material_override = mat
-    add_child(body)
-    for x in [-0.65, 0.65]:
-        var tail := OmniLight3D.new()
-        tail.position = Vector3(x, 0.35, 2.12)
-        tail.light_color = Color(1.0, 0.025, 0.015)
-        tail.light_energy = 0.8
-        tail.omni_range = 3.0
-        add_child(tail)
+    cruise_speed = randf_range(18.0, 29.0)
+    target = get_parent().get_parent().get_node_or_null("PlayerBike")
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(2.05, 1.45, 4.35)
+    collision.shape = shape
+    collision.position.y = 0.72
+    add_child(collision)
+    _build_car()
 
 func _physics_process(delta: float) -> void:
-    position.z += cruise_speed * delta
-    if position.z > 18.0:
-        position.z = -220.0 - randf_range(0.0, 90.0)
-        position.x = [-5.7, 5.7].pick_random()
+    # Same direction as the player: both travel toward decreasing Z.
+    position.z -= cruise_speed * delta
+    if target and position.z > target.global_position.z + 12.0:
+        position.z = target.global_position.z - randf_range(115.0, 280.0)
+        position.x = [-5.7, -2.85, 2.85, 5.7].pick_random()
         lane_x = position.x
+
+func _build_car() -> void:
+    body_color = [Color(0.07,0.14,0.22), Color(0.34,0.35,0.37), Color(0.25,0.055,0.035), Color(0.06,0.2,0.14), Color(0.18,0.17,0.15)].pick_random()
+    var body := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(2.0, 0.72, 4.15)
+    body.mesh = mesh
+    body.position.y = 0.55
+    body.material_override = _mat(body_color, 0.48, 0.32)
+    add_child(body)
+
+    var cabin := MeshInstance3D.new()
+    var cabin_mesh := BoxMesh.new()
+    cabin_mesh.size = Vector3(1.68, 0.65, 1.85)
+    cabin.mesh = cabin_mesh
+    cabin.position = Vector3(0, 1.18, -0.15)
+    cabin.material_override = _mat(Color(0.025,0.045,0.065), 0.25, 0.18)
+    add_child(cabin)
+
+    for x in [-0.72, 0.72]:
+        for z in [-1.35, 1.35]:
+            var wheel := MeshInstance3D.new()
+            var wm := CylinderMesh.new()
+            wm.top_radius = 0.36
+            wm.bottom_radius = 0.36
+            wm.height = 0.18
+            wheel.mesh = wm
+            wheel.rotation.z = deg_to_rad(90)
+            wheel.position = Vector3(x, 0.36, z)
+            wheel.material_override = _mat(Color(0.012,0.014,0.018), 0.05, 0.9)
+            add_child(wheel)
+    for x in [-0.68, 0.68]:
+        _light(Vector3(x, 0.62, 2.08), Color(1.0,0.025,0.012), 0.9)
+        _light(Vector3(x, 0.62, -2.08), Color(1.0,0.88,0.68), 0.7)
+
+func _light(pos: Vector3, color: Color, energy: float) -> void:
+    var light := OmniLight3D.new()
+    light.position = pos
+    light.light_color = color
+    light.light_energy = energy
+    light.omni_range = 4.0
+    add_child(light)
+
+func _mat(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
+    var m := StandardMaterial3D.new()
+    m.albedo_color = color
+    m.metallic = metallic
+    m.roughness = roughness
+    return m
