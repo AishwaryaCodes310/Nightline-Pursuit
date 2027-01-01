@@ -14,6 +14,7 @@ var police_spawned := false
 var night_env: WorldEnvironment
 
 func _ready() -> void:
+    randomize()
     _setup_environment()
     _build_world()
     _spawn_bike()
@@ -27,18 +28,12 @@ func _process(delta: float) -> void:
         $HUD/Panel/Speed.text = "%03d km/h" % int(bike.speed * 1.35)
         $HUD/Panel/Distance.text = "DIST  %05d m" % int(distance)
         $HUD/Panel/Gear.text = "GEAR  %s" % ("N" if bike.speed < 2.0 else str(clampi(int(bike.speed / 32.0) + 1, 1, 6)))
-        if bike.speed > 18.0 and not police_spawned:
+        if bike.speed > 18.0:
             police_spawned = true
-            $HUD/Panel/Status.text = "POLICE ALERT  •  PURSUIT INCOMING"
-            $HUD/Panel/Status.modulate = Color(1.0, 0.25, 0.2)
-        if police_spawned:
-            $HUD/Panel/Status.text = "PURSUIT ACTIVE  •  KEEP RIDING"
-        else:
-            $HUD/Panel/Status.text = "ROAD OPEN  •  W A S D TO RIDE"
+        $HUD/Panel/Status.text = "PURSUIT ACTIVE" if police_spawned else "ROAD OPEN  •  W/S ACCEL/BRAKE"
 
 func _setup_environment() -> void:
     night_env = WorldEnvironment.new()
-    night_env.name = "WorldEnvironment"
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     var sky := Sky.new()
@@ -51,16 +46,16 @@ func _setup_environment() -> void:
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = Color(0.24, 0.29, 0.42)
-    env.ambient_light_energy = 0.45
+    env.ambient_light_energy = 0.52
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.glow_enabled = true
-    env.glow_intensity = 0.35
+    env.glow_intensity = 0.4
     night_env.environment = env
     add_child(night_env)
     var moon := DirectionalLight3D.new()
     moon.rotation_degrees = Vector3(-48, -25, 0)
     moon.light_color = Color(0.42, 0.52, 0.8)
-    moon.light_energy = 0.18
+    moon.light_energy = 0.22
     add_child(moon)
 
 func _build_world() -> void:
@@ -74,13 +69,10 @@ func _build_world() -> void:
     police_root.name = "Police"
     add_child(police_root)
 
-    # Road surface and matching physics collider. The original road was only a mesh,
-    # so CharacterBody3D had nothing to stand on and fell through it.
     var road_center := Vector3(0, -0.22, -4980)
     var road_size := Vector3(17, 0.4, 10000)
     _box(road_root, road_center, road_size, Color(0.055, 0.065, 0.078))
     var road_body := StaticBody3D.new()
-    road_body.name = "RoadCollision"
     road_body.position = road_center
     var road_shape := CollisionShape3D.new()
     var road_box := BoxShape3D.new()
@@ -89,16 +81,15 @@ func _build_world() -> void:
     road_body.add_child(road_shape)
     road_root.add_child(road_body)
 
-    _box(road_root, Vector3(-8.55, -0.12, -4980), Vector3(0.28, 0.24, 10000), Color(0.85, 0.78, 0.52))
-    _box(road_root, Vector3(8.55, -0.12, -4980), Vector3(0.28, 0.24, 10000), Color(0.85, 0.78, 0.52))
-    for lane_x in [-2.85, 2.85]:
-        for z in range(-285, 35, 12):
-            _box(road_root, Vector3(lane_x, -0.005, z), Vector3(0.12, 0.025, 5.4), Color(0.72, 0.74, 0.77))
-    _box(road_root, Vector3(-13.5, -0.35, -4980), Vector3(10, 0.25, 10000), Color(0.012, 0.025, 0.022))
-    _box(road_root, Vector3(13.5, -0.35, -4980), Vector3(10, 0.25, 10000), Color(0.012, 0.025, 0.022))
-    for z in range(-300, 25, 24):
+    # Continuous markings and scenery across the entire road, not just the first 300m.
+    _box(road_root, Vector3(-8.55, -0.08, -4980), Vector3(0.22, 0.2, 10000), Color(0.95, 0.83, 0.55))
+    _box(road_root, Vector3(8.55, -0.08, -4980), Vector3(0.22, 0.2, 10000), Color(0.95, 0.83, 0.55))
+    for z in range(-9990, 25, 12):
+        for lane_x in [-2.85, 2.85]:
+            _box(road_root, Vector3(lane_x, -0.005, float(z)), Vector3(0.12, 0.025, 5.4), Color(0.72, 0.76, 0.84))
+    for z in range(-9990, 25, 36):
         _lamp(float(z), -10.2)
-        _lamp(float(z - 12), 10.2)
+        _lamp(float(z - 18), 10.2)
         _tree(float(z - 8), -18.0)
         _tree(float(z - 2), 18.0)
         _tree(float(z - 19), -23.0)
@@ -124,9 +115,8 @@ func _lamp(z: float, x: float) -> void:
     var bulb := OmniLight3D.new()
     bulb.position = Vector3(x + (2.0 if x < 0 else -2.0), 5.5, z)
     bulb.light_color = Color(1.0, 0.69, 0.38)
-    bulb.light_energy = 1.5
-    bulb.omni_range = 17.0
-    bulb.omni_attenuation = 1.8
+    bulb.light_energy = 1.35
+    bulb.omni_range = 19.0
     road_root.add_child(bulb)
 
 func _tree(z: float, x: float) -> void:
@@ -156,17 +146,17 @@ func _spawn_bike() -> void:
     add_child(bike)
 
 func _spawn_traffic() -> void:
-    for i in range(8):
+    for i in range(12):
         var car := CharacterBody3D.new()
         car.set_script(TrafficScript)
-        car.position = Vector3([-5.7, 5.7, -5.7, 5.7][i % 4], 0.65, -38.0 - i * 31.0)
+        car.position = Vector3([-5.7, -2.85, 2.85, 5.7][i % 4], 0.0, -45.0 - i * 38.0)
         traffic_root.add_child(car)
 
 func _spawn_police() -> void:
     var car := CharacterBody3D.new()
     car.name = "PolicePursuitUnit"
     car.set_script(PoliceScript)
-    car.position = Vector3(0, 0.65, 34)
+    car.position = Vector3(0, 0.0, 34)
     police_root.add_child(car)
 
 func _build_ui() -> void:
@@ -194,7 +184,7 @@ func _build_ui() -> void:
         label.add_theme_color_override("font_color", Color(0.91, 0.94, 1.0))
         box.add_child(label)
     var help := Label.new()
-    help.text = "WASD  RIDE     C  CAMERA     ESC  MOUSE"
+    help.text = "W/S THROTTLE/BRAKE   A/D STEER   C CAMERA"
     help.position = Vector2(28, 674)
     help.add_theme_font_size_override("font_size", 13)
     help.add_theme_color_override("font_color", Color(0.7, 0.76, 0.85))
