@@ -11,6 +11,13 @@ var chase_camera: Camera3D
 var headlight: SpotLight3D
 
 func _ready() -> void:
+    # A physical body is required for move_and_slide() to collide with the road.
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(0.9, 1.25, 2.0)
+    collision.shape = shape
+    collision.position.y = 0.625
+    add_child(collision)
     _build_bike()
     _build_cameras()
 
@@ -25,7 +32,10 @@ func _physics_process(delta: float) -> void:
     speed = clampf(speed, 0.0, 78.0)
     velocity.x = steering * (3.0 + speed * 0.095)
     velocity.z = -speed
-    velocity.y = -1.5
+    if is_on_floor():
+        velocity.y = -0.5
+    else:
+        velocity.y -= 18.0 * delta
     move_and_slide()
     position.x = clampf(position.x, -7.3, 7.3)
     bike_visual.rotation.z = -steering * minf(speed / 45.0, 0.55)
