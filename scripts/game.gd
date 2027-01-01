@@ -136,6 +136,16 @@ func _lamp(z: float, x: float) -> void:
     bulb.omni_attenuation = 1.0
     bulb.shadow_enabled = false
     road_root.add_child(bulb)
+    var downlight := SpotLight3D.new()
+    downlight.position = Vector3(x + inward * 5.0, 6.48, z)
+    downlight.rotation_degrees.x = -90.0
+    downlight.light_color = Color(1.0, 0.76, 0.5)
+    downlight.light_energy = 16.0
+    downlight.spot_range = 42.0
+    downlight.spot_angle = 82.0
+    downlight.spot_angle_attenuation = 1.0
+    downlight.shadow_enabled = false
+    road_root.add_child(downlight)
 
 func _tree(z: float, x: float) -> void:
     var trunk := MeshInstance3D.new()
