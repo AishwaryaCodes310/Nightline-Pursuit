@@ -46,7 +46,8 @@ func _setup_environment() -> void:
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = Color(0.24, 0.29, 0.42)
-    env.ambient_light_energy = 0.52
+    env.ambient_light_energy = 0.9
+    env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.glow_enabled = true
     env.glow_intensity = 0.4
@@ -87,7 +88,7 @@ func _build_world() -> void:
     for z in range(-9990, 25, 12):
         for lane_x in [-2.85, 2.85]:
             _box(road_root, Vector3(lane_x, -0.005, float(z)), Vector3(0.12, 0.025, 5.4), Color(0.72, 0.76, 0.84))
-    for z in range(-9990, 25, 36):
+    for z in range(-9990, 25, 22):
         _lamp(float(z), -10.2)
         _lamp(float(z - 18), 10.2)
         _tree(float(z - 8), -18.0)
@@ -115,8 +116,9 @@ func _lamp(z: float, x: float) -> void:
     var bulb := OmniLight3D.new()
     bulb.position = Vector3(x + (2.0 if x < 0 else -2.0), 5.5, z)
     bulb.light_color = Color(1.0, 0.69, 0.38)
-    bulb.light_energy = 1.35
-    bulb.omni_range = 19.0
+    bulb.light_energy = 2.8
+    bulb.omni_range = 27.0
+    bulb.shadow_enabled = false
     road_root.add_child(bulb)
 
 func _tree(z: float, x: float) -> void:
