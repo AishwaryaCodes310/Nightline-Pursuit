@@ -27,13 +27,13 @@ func _physics_process(delta: float) -> void:
         position.z = target.global_position.z + randf_range(115.0, 280.0)
 
 func _build_car() -> void:
-    body_color = [Color(0.07,0.14,0.22), Color(0.34,0.35,0.37), Color(0.25,0.055,0.035), Color(0.06,0.2,0.14), Color(0.18,0.17,0.15)].pick_random()
+    body_color = [Color(0.48,0.57,0.68), Color(0.72,0.68,0.56), Color(0.62,0.16,0.09), Color(0.12,0.42,0.30), Color(0.68,0.43,0.12), Color(0.34,0.40,0.52)].pick_random()
     var body := MeshInstance3D.new()
     var mesh := BoxMesh.new()
     mesh.size = Vector3(2.0, 0.72, 4.15)
     body.mesh = mesh
     body.position.y = 0.55
-    body.material_override = _mat(body_color, 0.48, 0.32)
+    body.material_override = _mat(body_color, 0.22, 0.48)
     add_child(body)
 
     var cabin := MeshInstance3D.new()
@@ -41,7 +41,7 @@ func _build_car() -> void:
     cabin_mesh.size = Vector3(1.68, 0.65, 1.85)
     cabin.mesh = cabin_mesh
     cabin.position = Vector3(0, 1.18, -0.15)
-    cabin.material_override = _mat(Color(0.025,0.045,0.065), 0.25, 0.18)
+    cabin.material_override = _mat(Color(0.16,0.23,0.30), 0.12, 0.32)
     add_child(cabin)
 
     for x in [-0.72, 0.72]:
@@ -57,15 +57,15 @@ func _build_car() -> void:
             wheel.material_override = _mat(Color(0.012,0.014,0.018), 0.05, 0.9)
             add_child(wheel)
     for x in [-0.68, 0.68]:
-        _light(Vector3(x, 0.62, 2.08), Color(1.0,0.025,0.012), 0.9)
-        _light(Vector3(x, 0.62, -2.08), Color(1.0,0.88,0.68), 0.7)
+        _light(Vector3(x, 0.62, 2.08), Color(1.0,0.035,0.018), 1.35)
+        _light(Vector3(x, 0.62, -2.08), Color(1.0,0.92,0.78), 1.2)
 
 func _light(pos: Vector3, color: Color, energy: float) -> void:
     var light := OmniLight3D.new()
     light.position = pos
     light.light_color = color
-    light.light_energy = energy
-    light.omni_range = 4.0
+    light.light_energy = energy * 1.8
+    light.omni_range = 6.0
     add_child(light)
 
 func _mat(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
