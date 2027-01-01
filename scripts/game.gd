@@ -12,6 +12,7 @@ var ui: CanvasLayer
 var distance := 0.0
 var police_spawned := false
 var night_env: WorldEnvironment
+const LANE_CENTERS := [-16.0, -12.5, -9.0, -5.5, -2.0, 2.0, 5.5, 9.0, 12.5, 16.0]
 
 func _ready() -> void:
     randomize()
@@ -45,8 +46,8 @@ func _setup_environment() -> void:
     sky.sky_material = sky_mat
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.24, 0.29, 0.42)
-    env.ambient_light_energy = 0.9
+    env.ambient_light_color = Color(0.42, 0.48, 0.62)
+    env.ambient_light_energy = 1.45
     env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.glow_enabled = true
@@ -71,7 +72,7 @@ func _build_world() -> void:
     add_child(police_root)
 
     var road_center := Vector3(0, -0.22, -4980)
-    var road_size := Vector3(17, 0.4, 10000)
+    var road_size := Vector3(38, 0.4, 10000)
     _box(road_root, road_center, road_size, Color(0.055, 0.065, 0.078))
     var road_body := StaticBody3D.new()
     road_body.position = road_center
@@ -82,42 +83,57 @@ func _build_world() -> void:
     road_body.add_child(road_shape)
     road_root.add_child(road_body)
 
-    # Continuous markings and scenery across the entire road, not just the first 300m.
-    _box(road_root, Vector3(-8.55, -0.08, -4980), Vector3(0.22, 0.2, 10000), Color(0.95, 0.83, 0.55))
-    _box(road_root, Vector3(8.55, -0.08, -4980), Vector3(0.22, 0.2, 10000), Color(0.95, 0.83, 0.55))
+    # Ten lanes total: five lanes in each direction, separated by a raised median.
+    _box(road_root, Vector3(0, 0.12, -4980), Vector3(1.35, 0.72, 10000), Color(0.24, 0.27, 0.3))
+    _box(road_root, Vector3(-0.76, 0.53, -4980), Vector3(0.12, 0.12, 10000), Color(0.95, 0.82, 0.48))
+    _box(road_root, Vector3(0.76, 0.53, -4980), Vector3(0.12, 0.12, 10000), Color(0.95, 0.82, 0.48))
     for z in range(-9990, 25, 12):
-        for lane_x in [-2.85, 2.85]:
-            _box(road_root, Vector3(lane_x, -0.005, float(z)), Vector3(0.12, 0.025, 5.4), Color(0.72, 0.76, 0.84))
-    for z in range(-9990, 25, 22):
-        _lamp(float(z), -10.2)
-        _lamp(float(z - 18), 10.2)
-        _tree(float(z - 8), -18.0)
-        _tree(float(z - 2), 18.0)
-        _tree(float(z - 19), -23.0)
-        _tree(float(z - 15), 23.0)
+        for lane_x in [-14.25, -10.75, -7.25, -3.75, 3.75, 7.25, 10.75, 14.25]:
+            _box(road_root, Vector3(lane_x, -0.005, float(z)), Vector3(0.13, 0.025, 5.4), Color(0.82, 0.85, 0.92))
+    for z in range(-9990, 25, 24):
+        _lamp(float(z), -20.0)
+        _lamp(float(z - 12), 20.0)
+        _tree(float(z - 8), -25.0)
+        _tree(float(z - 2), 25.0)
+        _tree(float(z - 19), -29.0)
+        _tree(float(z - 15), 29.0)
 
 func _lamp(z: float, x: float) -> void:
+    var inward := 1.0 if x < 0.0 else -1.0
     var pole := MeshInstance3D.new()
     var pm := CylinderMesh.new()
-    pm.top_radius = 0.07
-    pm.bottom_radius = 0.11
-    pm.height = 6.0
+    pm.top_radius = 0.09
+    pm.bottom_radius = 0.14
+    pm.height = 7.2
     pole.mesh = pm
-    pole.position = Vector3(x, 2.8, z)
-    pole.material_override = _mat(Color(0.16, 0.18, 0.21), 0.7)
+    pole.position = Vector3(x, 3.35, z)
+    pole.material_override = _mat(Color(0.22, 0.24, 0.28), 0.55)
     road_root.add_child(pole)
     var arm := MeshInstance3D.new()
     var am := BoxMesh.new()
-    am.size = Vector3(2.0, 0.09, 0.09)
+    am.size = Vector3(5.2, 0.13, 0.13)
     arm.mesh = am
-    arm.position = Vector3(x + (1.0 if x < 0 else -1.0), 5.65, z)
+    arm.position = Vector3(x + inward * 2.6, 6.85, z)
     arm.material_override = pole.material_override
     road_root.add_child(arm)
+    var fixture := MeshInstance3D.new()
+    var fm := BoxMesh.new()
+    fm.size = Vector3(1.25, 0.16, 0.48)
+    fixture.mesh = fm
+    fixture.position = Vector3(x + inward * 5.0, 6.72, z)
+    var glow := StandardMaterial3D.new()
+    glow.albedo_color = Color(1.0, 0.78, 0.48)
+    glow.emission_enabled = true
+    glow.emission = Color(1.0, 0.62, 0.28)
+    glow.emission_energy_multiplier = 3.5
+    fixture.material_override = glow
+    road_root.add_child(fixture)
     var bulb := OmniLight3D.new()
-    bulb.position = Vector3(x + (2.0 if x < 0 else -2.0), 5.5, z)
-    bulb.light_color = Color(1.0, 0.69, 0.38)
-    bulb.light_energy = 2.8
-    bulb.omni_range = 27.0
+    bulb.position = Vector3(x + inward * 5.0, 6.55, z)
+    bulb.light_color = Color(1.0, 0.72, 0.43)
+    bulb.light_energy = 5.0
+    bulb.omni_range = 34.0
+    bulb.omni_attenuation = 1.0
     bulb.shadow_enabled = false
     road_root.add_child(bulb)
 
@@ -144,7 +160,7 @@ func _spawn_bike() -> void:
     bike = CharacterBody3D.new()
     bike.name = "PlayerBike"
     bike.set_script(BikeScript)
-    bike.position = Vector3(0, 0.0, 4)
+    bike.position = Vector3(-9.0, 0.0, 4)
     add_child(bike)
 
 func _spawn_traffic() -> void:
