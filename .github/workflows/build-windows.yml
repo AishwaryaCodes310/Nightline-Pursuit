@@ -20,13 +20,13 @@ jobs:
             if (!(Test-Path $file)) { throw "Missing required project file: $file" }
           }
 
-      - name: Download Godot 4.3
+      - name: Download Godot 4.3 console build
         shell: pwsh
         run: |
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_win64.exe.zip" -OutFile "$env:RUNNER_TEMP\godot.zip"
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_win64_console.exe.zip" -OutFile "$env:RUNNER_TEMP\godot.zip"
           Expand-Archive "$env:RUNNER_TEMP\godot.zip" "$env:RUNNER_TEMP\godot"
-          $godot = Get-ChildItem "$env:RUNNER_TEMP\godot" -Filter "Godot_v4.3-stable_win64.exe" -Recurse | Select-Object -First 1
-          if (!$godot) { throw "Godot executable was not found after extraction." }
+          $godot = Get-ChildItem "$env:RUNNER_TEMP\godot" -Filter "Godot_v4.3-stable_win64_console.exe" -Recurse | Select-Object -First 1
+          if (!$godot) { throw "Godot console executable was not found after extraction." }
           "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Download export templates
@@ -37,21 +37,25 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP\templates.tpz" "$env:RUNNER_TEMP\templates"
           Copy-Item "$env:RUNNER_TEMP\templates\templates\*" "$env:APPDATA\Godot\export_templates\4.3.stable\" -Recurse -Force
 
-      - name: Import project
+      - name: Import project and show diagnostics
         shell: pwsh
         run: |
           & "$env:GODOT_EXE" --headless --editor --path "$PWD" --quit
-          if ($LASTEXITCODE -ne 0) { throw "Godot project import failed with exit code $LASTEXITCODE" }
+          $code = $LASTEXITCODE
+          Write-Host "Godot import exit code: $code"
+          if ($code -ne 0) { throw "Godot project import failed with exit code $code" }
 
       - name: Export Windows executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force "dist" | Out-Null
           & "$env:GODOT_EXE" --headless --verbose --path "$PWD" --export-release "Windows Desktop" "$PWD\dist\NightlinePursuit.exe"
-          if ($LASTEXITCODE -ne 0) { throw "Godot export failed with exit code $LASTEXITCODE" }
+          $code = $LASTEXITCODE
+          Write-Host "Godot export exit code: $code"
+          if ($code -ne 0) { throw "Godot export failed with exit code $code" }
           if (!(Test-Path "dist\NightlinePursuit.exe")) {
             Get-ChildItem -Recurse "dist" | Format-Table FullName, Length
-            throw "Godot reported success but NightlinePursuit.exe was not created."
+            throw "NightlinePursuit.exe was not created."
           }
           Get-Item "dist\NightlinePursuit.exe" | Format-List FullName, Length
 
