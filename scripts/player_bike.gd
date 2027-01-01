@@ -64,11 +64,11 @@ func _physics_process(delta: float) -> void:
             impact_cooldown = 0.65
 
     # Keep the player within the paved surface, with a soft recovery at edges.
-    if position.x < -7.3:
-        position.x = -7.3
+    if position.x < -17.7:
+        position.x = -17.7
         lateral_speed = maxf(lateral_speed, 0.0)
-    elif position.x > 7.3:
-        position.x = 7.3
+    elif position.x > -1.25:
+        position.x = -1.25
         lateral_speed = minf(lateral_speed, 0.0)
 
     var lean_target := -steer_input * steering_authority * 0.42
@@ -99,9 +99,9 @@ func _build_bike() -> void:
     lamp.position = Vector3(0, 1.02, -1.02)
     lamp.rotation = Vector3.ZERO
     lamp.light_color = Color(0.78, 0.88, 1.0)
-    lamp.light_energy = 7.5
-    lamp.spot_range = 58.0
-    lamp.spot_angle = 48.0
+    lamp.light_energy = 14.0
+    lamp.spot_range = 82.0
+    lamp.spot_angle = 62.0
     lamp.spot_angle_attenuation = 1.25
     lamp.shadow_enabled = false
     bike_visual.add_child(lamp)
@@ -110,8 +110,8 @@ func _build_bike() -> void:
     var fill := OmniLight3D.new()
     fill.position = Vector3(0, 0.85, -0.75)
     fill.light_color = Color(0.65, 0.76, 1.0)
-    fill.light_energy = 2.2
-    fill.omni_range = 13.0
+    fill.light_energy = 4.0
+    fill.omni_range = 19.0
     fill.shadow_enabled = false
     bike_visual.add_child(fill)
 
