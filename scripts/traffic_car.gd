@@ -5,6 +5,7 @@ var target: Node3D
 var lane_x := 0.0
 var travel_direction := -1.0
 
+const ModelLoader = preload("res://scripts/vehicle_model_loader.gd")
 const MODEL_PATHS := [
     "res://assets/vehicles/toyota_tacoma_double_cab_limited_2001.glb",
     "res://assets/vehicles/ford_explorer_ii_1994.glb",
@@ -41,7 +42,7 @@ func _build_car() -> void:
     var model_root := Node3D.new()
     model_root.name = "VehicleModel"
     add_child(model_root)
-    var loaded := VehicleModelLoader.add_fitted(model_root, path, Vector3(2.05, 1.75, 4.45), Vector3(0, 0.0, 0), true)
+    var loaded := ModelLoader.add_fitted(model_root, path, Vector3(2.05, 1.75, 4.45), Vector3(0, 0.0, 0), true)
     if not loaded:
         model_root.queue_free()
         _build_fallback_car(paint)
