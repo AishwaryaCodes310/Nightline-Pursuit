@@ -6,10 +6,10 @@ var lane_x := 0.0
 var travel_direction := -1.0
 
 const ModelLoader = preload("res://scripts/vehicle_model_loader.gd")
-const MODEL_PATHS := [
-    "res://assets/vehicles/toyota_tacoma_double_cab_limited_2001.glb",
-    "res://assets/vehicles/ford_explorer_ii_1994.glb",
-    "res://assets/vehicles/pontiac__sunfire_mk1f_sedan_2003.glb"
+const MODEL_SCENES := [
+    preload("res://assets/vehicles/toyota_tacoma_double_cab_limited_2001.glb"),
+    preload("res://assets/vehicles/ford_explorer_ii_1994.glb"),
+    preload("res://assets/vehicles/pontiac__sunfire_mk1f_sedan_2003.glb")
 ]
 
 func _ready() -> void:
@@ -32,17 +32,17 @@ func _physics_process(delta: float) -> void:
         position.z = target.global_position.z + randf_range(115.0, 280.0)
 
 func _build_car() -> void:
-    var path: String = MODEL_PATHS[randi() % MODEL_PATHS.size()]
     var paint_colors := [
         Color(0.48, 0.57, 0.68), Color(0.72, 0.68, 0.56),
         Color(0.62, 0.16, 0.09), Color(0.12, 0.42, 0.30),
         Color(0.68, 0.43, 0.12), Color(0.34, 0.40, 0.52)
     ]
-    var paint := paint_colors.pick_random()
+    var paint: Color = paint_colors.pick_random()
     var model_root := Node3D.new()
     model_root.name = "VehicleModel"
     add_child(model_root)
-    var loaded := ModelLoader.add_fitted(model_root, path, Vector3(2.05, 1.75, 4.45), Vector3(0, 0.0, 0), true)
+    var packed: PackedScene = MODEL_SCENES.pick_random()
+    var loaded := ModelLoader.add_fitted_scene(model_root, packed, Vector3(2.05, 1.75, 4.45), Vector3.ZERO, true)
     if not loaded:
         model_root.queue_free()
         _build_fallback_car(paint)

@@ -1,24 +1,20 @@
 extends RefCounted
 class_name VehicleModelLoader
 
-static func add_fitted(parent: Node3D, resource_path: String, target_size: Vector3, target_position: Vector3, flip_forward: bool = true) -> bool:
-    if not ResourceLoader.exists(resource_path):
-        push_warning("Vehicle model missing: " + resource_path)
-        return false
-    var packed := load(resource_path) as PackedScene
+static func add_fitted_scene(parent: Node3D, packed: PackedScene, target_size: Vector3, target_position: Vector3, flip_forward: bool = true) -> bool:
     if packed == null:
-        push_warning("Vehicle model could not be loaded: " + resource_path)
+        push_warning("Vehicle model PackedScene is missing.")
         return false
     var model := packed.instantiate() as Node3D
     if model == null:
-        push_warning("Vehicle model root is not Node3D: " + resource_path)
+        push_warning("Vehicle model root is not Node3D.")
         return false
     parent.add_child(model)
     model.rotation.y = PI if flip_forward else 0.0
     var bounds := _combined_mesh_bounds(model)
     if bounds.size.x <= 0.001 or bounds.size.y <= 0.001 or bounds.size.z <= 0.001:
         model.queue_free()
-        push_warning("Vehicle model has invalid mesh bounds: " + resource_path)
+        push_warning("Vehicle model has invalid mesh bounds.")
         return false
     var fit_scale := Vector3(target_size.x / bounds.size.x, target_size.y / bounds.size.y, target_size.z / bounds.size.z)
     model.scale = fit_scale

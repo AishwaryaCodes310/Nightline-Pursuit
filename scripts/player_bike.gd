@@ -15,7 +15,7 @@ const BRAKE_FORCE := 42.0
 const DRAG := 1.4
 const MAX_LATERAL_SPEED := 10.0
 const ModelLoader = preload("res://scripts/vehicle_model_loader.gd")
-const BIKE_MODEL := "res://assets/vehicles/motorcycle.glb"
+const BIKE_MODEL: PackedScene = preload("res://assets/vehicles/motorcycle.glb")
 
 func _ready() -> void:
     var collision := CollisionShape3D.new()
@@ -81,7 +81,7 @@ func _build_bike() -> void:
     bike_visual = Node3D.new()
     bike_visual.name = "BikeVisual"
     add_child(bike_visual)
-    var loaded := ModelLoader.add_fitted(bike_visual, BIKE_MODEL, Vector3(1.15, 1.65, 2.45), Vector3(0, 0.05, 0), true)
+    var loaded := ModelLoader.add_fitted_scene(bike_visual, BIKE_MODEL, Vector3(1.15, 1.65, 2.45), Vector3(0, 0.05, 0), true)
     if not loaded:
         _build_fallback_bike()
 
